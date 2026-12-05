@@ -136,6 +136,16 @@ RUN printf '%s\n' \
   > /usr/local/bin/darkmoon-mcp \
  && chmod +x /usr/local/bin/darkmoon-mcp
 
+# Local full-edition command center (this fork). Not the commercial Pro image.
+RUN printf '%s\n' \
+  '#!/usr/bin/env bash' \
+  'set -euo pipefail' \
+  'cd /opt/darkmoon/mcp/server' \
+  'source .venv/bin/activate' \
+  'exec python -m full' \
+  > /usr/local/bin/darkmoon-full \
+ && chmod +x /usr/local/bin/darkmoon-full
+
 # ------------------------------------------------------------
 # Darkmoon CLI (Interactive Monitoring)
 # ------------------------------------------------------------

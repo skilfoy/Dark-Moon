@@ -181,7 +181,9 @@ Every integration emits **safe metadata only** (severity, status, MITRE, ids) â€
 
 > ðŸ”’ **These are Darkmoon Pro features (paid).** The open source edition is the CLI shown above; the web dashboard and the automated remediation to pull requests are not in the open source build.
 
-The screenshots below are the **paid Darkmoon Pro** web dashboard. They are **not** part of the open source repository you clone. The open source edition is the command line tool shown in the section above.
+The screenshots below are the **paid Darkmoon Pro** web dashboard. They are **not** part of the upstream open source repository. This fork adds its own self-hosted command center under `mcp/full` (`python -m full`, port 8787). It is an independent AGPL build: no Darkmoon license key, and it is not the official Pro product. See [docs/full-edition.md](docs/full-edition.md).
+
+The open source engine is still the command line tool shown above.
 
 <table>
 <tr>

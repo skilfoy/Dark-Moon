@@ -1037,6 +1037,30 @@ def dashboard_finalize_campaign(
 # ============================================================================
 
 
+def _register_full_edition_tools() -> None:
+    """Local full-edition MCP tools. A missing package must not stop the community server."""
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        from full.mcp_tools import (
+            dashboard_link_pr,
+            dashboard_list_findings,
+            record_evidence_annotations,
+            remediation_run,
+        )
+    except Exception as exc:  # pragma: no cover - community still boots
+        print(f"Full edition MCP tools not registered: {exc}")
+        return
+    for fn in (dashboard_list_findings, record_evidence_annotations, dashboard_link_pr, remediation_run):
+        mcp.tool()(fn)
+
+
+_register_full_edition_tools()
+
+
 def main():
     """Run the MCP server."""
     # Security events (darkmoon.audit) on stderr; DARKMOON_LOG_FORMAT=json writes every darkmoon.* record as JSON

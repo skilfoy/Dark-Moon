@@ -981,6 +981,18 @@ class CommandGateway:
 
     # ------------------------------------------------------------------ output
     def sanitize_output(self, text: str, vault: PrivacyVault) -> str:
+        """Re-tokenize tool output. If the filter itself fails, withhold the text."""
+        try:
+            return self._sanitize_output_impl(text, vault)
+        except Exception:
+            try:
+                from full.privacy_audit import note_filter_failure, withheld_marker
+                note_filter_failure(getattr(vault, "session_id", "") or "")
+                return withheld_marker()
+            except Exception:
+                return "[privacy filter error: output withheld]"
+
+    def _sanitize_output_impl(self, text: str, vault: PrivacyVault) -> str:
         """Re-tokenize any real value in tool output before the LLM sees it.
 
         Three passes: (1) credential detection, which has no regex category of

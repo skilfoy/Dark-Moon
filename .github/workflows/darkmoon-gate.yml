@@ -1,0 +1,22 @@
+name: darkmoon full gate
+on:
+  workflow_dispatch:
+    inputs:
+      fail_on:
+        description: Fail at this severity or above
+        default: high
+        type: choice
+        options: [low, medium, high, critical]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unit tests
+        working-directory: mcp
+        run: python3 -m unittest tests.test_full_edition tests.test_full_round2
+      - name: Example gate
+        run: python3 integrations/ci/darkmoon_gate.py --file integrations/ci/example-metrics.json --fail-on ${{ inputs.fail_on }}

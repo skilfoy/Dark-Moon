@@ -1,0 +1,23 @@
+{
+  "title": "Dark Moon Full posture",
+  "uid": "darkmoon-full",
+  "schemaVersion": 39,
+  "timezone": "utc",
+  "tags": ["darkmoon", "full"],
+  "description": "Severity counts from /api/v1/metrics/prometheus. No evidence.",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Findings",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 0},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "darkmoon_findings"
+        }
+      ]
+    }
+  ],
+  "templating": {"list": []},
+  "time": {"from": "now-7d", "to": "now"}
+}

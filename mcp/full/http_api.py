@@ -9,6 +9,9 @@ from urllib.parse import parse_qs, urlparse
 
 from full import service
 from full.dashboard import PAGE
+from full import extras
+from full import forge
+from full import sandbox
 
 Json = Dict[str, Any]
 
@@ -139,8 +142,12 @@ def route(method: str, path: str, query: Dict[str, list], body: Json, user: Opti
     if method == "GET" and path == "/api/v1/auth/me":
         service.require(user)
         return 200, {"user": user}, {}
-    if method == "GET" and path == "/api/v1/auth/oidc/start":
-        return 200, service.oidc_start(), {}
+    if method == "GET" and path == "/api/v1/auth/oidc/callback":
+        code = (query.get("code") or [""])[0]
+        state = (query.get("state") or [""])[0]
+        session = extras.oidc_exchange(code, state)
+        cookie = f"dm_session={session['token']}; HttpOnly; SameSite=Strict; Path=/"
+        return 200, session, {"Set-Cookie": cookie}
     if method == "PUT" and path == "/api/v1/auth/oidc":
         return 200, service.oidc_settings_put(user, body), {}
     if len(parts) >= 3 and parts[:2] == ("api", "v1"):
@@ -194,10 +201,22 @@ def _api(method: str, parts: Tuple[str, ...], query: Dict[str, list], body: Json
     if head == "remediation" and method == "GET":
         campaign = (query.get("campaign") or [""])[0]
         return 200, {"packets": service.list_remediation(user, campaign)}, {}
+    if head == "remediation" and method == "POST" and len(parts) == 3 and parts[2] == "push":
+        return 200, forge.open_review_pr(user, parts[1], body.get("credential_ref", ""), body.get("confirm") is True), {}
     if head == "remediation" and method == "POST" and len(parts) == 3 and parts[2] == "link":
         return 200, service.link_pr(user, parts[1], body.get("pr_url", "")), {}
+    if head == "metrics" and method == "GET" and len(parts) == 2 and parts[1] == "prometheus":
+        return 200, extras.prometheus(user), {"Content-Type": "text/plain; version=0.0.4; charset=utf-8"}
     if head == "metrics" and method == "GET":
         return 200, service.metrics(user), {}
+    if head == "providers" and method == "PUT":
+        return 200, extras.set_provider(user, body), {}
+    if head == "privacy" and method == "GET" and parts[1:] == ("audit",):
+        return 200, extras.privacy_recent(user), {}
+    if head == "webhooks" and method == "POST" and parts[1:] == ("deliver",):
+        return 200, {"results": extras.deliver_webhooks(body.get("event") or "test", body.get("payload") or {})}, {}
+    if head == "members" and method == "POST" and len(parts) == 3 and parts[2] == "email":
+        return 200, extras.set_email(user, parts[1], body.get("email", "")), {}
     if head == "webhooks" and method == "GET":
         return 200, {"webhooks": service.list_webhooks(user)}, {}
     if head == "webhooks" and method == "POST":
@@ -232,7 +251,24 @@ def _campaign(method: str, campaign_id: str, rest: Tuple[str, ...], query: Dict[
         page = "<!doctype html><meta charset=utf-8><title>Report</title><pre>" + _escape(md) + "</pre>"
         return 200, page, {"Content-Type": "text/html; charset=utf-8"}
     if method == "GET" and rest == ("report.pdf",):
+        password = (query.get("password") or [""])[0]
+        if password:
+            from full.pdftext import render_protected_pdf
+            text = service.report_markdown(user, campaign_id)
+            return 200, render_protected_pdf(service.branding_get()["org_name"], text[:4000], password), {"Content-Type": "application/pdf"}
         return 200, service.report_pdf(user, campaign_id), {"Content-Type": "application/pdf"}
+    if method == "GET" and rest == ("fix-first",):
+        ids = (query.get("finding") or [])
+        return 200, extras.fix_first(user, campaign_id, ids), {}
+    if method == "GET" and rest == ("frameworks",):
+        return 200, extras.frameworks(user, campaign_id), {}
+    if method == "GET" and rest == ("replay",):
+        return 200, extras.replay(user, campaign_id), {}
+    if method == "GET" and rest == ("live",):
+        return 200, extras.live_text(user, campaign_id), {"Content-Type": "text/event-stream; charset=utf-8"}
+    if method == "POST" and rest == ("sandbox",):
+        service.require(user, "operator")
+        return 200, sandbox.run_repro(body.get("repo") or "", body.get("repro") or "", run=bool(body.get("run"))), {}
     if method == "GET" and rest == ("template",):
         kind = (query.get("kind") or ["hackerone"])[0]
         return 200, service.submission_template(user, campaign_id, kind), {"Content-Type": "text/markdown; charset=utf-8"}
@@ -277,6 +313,8 @@ def serve(host: str = "127.0.0.1", port: int = 8787) -> ThreadingHTTPServer:
 
 def main() -> None:
     import os
+    os.environ.setdefault("DARKMOON_EDITION", "full")
+    os.environ.setdefault("DARKMOON_PRIVACY_AUDIT", "1")
     host = os.environ.get("DARKMOON_FULL_HOST", "127.0.0.1")
     port = int(os.environ.get("DARKMOON_FULL_PORT", "8787"))
     httpd = serve(host, port)

@@ -1,0 +1,10 @@
+{
+  "name": "n8n-nodes-darkmoon-full",
+  "version": "0.1.0",
+  "description": "n8n node for a self-hosted Dark Moon Full API. Safe metadata only.",
+  "license": "AGPL-3.0-only",
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "nodes": ["dist/nodes/DarkMoonFull/DarkMoonFull.node.js"]
+  }
+}

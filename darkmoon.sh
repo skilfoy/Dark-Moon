@@ -21,6 +21,27 @@ else
   exit 1
 fi
 
+# Provider file written by the full-edition API. Applied on the next invocation.
+# No image rebuild. Values are passed into the container with -e.
+PROVIDER_ENV="${DARKMOON_PROVIDER_ENV:-./darkmoon-settings/full/provider.env}"
+ENV_FLAGS=()
+if [[ -f "$PROVIDER_ENV" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$PROVIDER_ENV"
+  set +a
+  for key in OPENCODE_MODEL OPENCODE_LOCAL_BASE_URL OPENCODE_LOCAL_MODEL ANTHROPIC_BASE_URL OPENAI_BASE_URL ANTHROPIC_API_KEY OPENAI_API_KEY; do
+    if [[ -n "${!key:-}" ]]; then
+      ENV_FLAGS+=(-e "$key=${!key}")
+    fi
+  done
+fi
+if [[ ${#ENV_FLAGS[@]} -gt 0 ]]; then
+  ENV_PREFIX=("${ENV_FLAGS[@]}")
+else
+  ENV_PREFIX=()
+fi
+
 # ------------------------------------------------------------
 # TTY detection (pipe-safe)
 # ------------------------------------------------------------
@@ -41,7 +62,7 @@ if [[ "${1:-}" == "--log" ]]; then
 
   SESSION_ID="$2"
 
-  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" "$SERVICE" \
+  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" ${ENV_PREFIX[@]+"${ENV_PREFIX[@]}"} "$SERVICE" \
     bash -lc 'exec "$1" "$2"' bash "darkmoon-cli" "$SESSION_ID"
 fi
 
@@ -54,7 +75,7 @@ fi
 # ------------------------------------------------------------
 preflight_provider_check() {
   local res
-  res="$("${DC[@]}" exec -T "$SERVICE" bash -c '
+  res="$("${DC[@]}" exec -T ${ENV_PREFIX[@]+"${ENV_PREFIX[@]}"} "$SERVICE" bash -c '
     url="${ANTHROPIC_BASE_URL:-}"; mode="Anthropic (install.sh option 3)"
     if [ -z "$url" ]; then url="${OPENCODE_LOCAL_BASE_URL:-}"; mode="Local (install.sh option 2)"; fi
     [ -z "$url" ] && exit 0                         # cloud provider or none -> nothing to probe
@@ -99,7 +120,7 @@ preflight_provider_check
 # ------------------------------------------------------------
 if [[ $# -eq 0 ]]; then
   # Mode interactif → TUI
-  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" "$SERVICE" \
+  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" ${ENV_PREFIX[@]+"${ENV_PREFIX[@]}"} "$SERVICE" \
     bash -lc 'exec "$1"' bash "$APP_BIN"
 elif [[ "${1:0:1}" == "-" ]]; then
   # Le 1er argument est un flag (court ou long : -s, -c, -m,
@@ -110,7 +131,7 @@ elif [[ "${1:0:1}" == "-" ]]; then
   # échouerait avec "You must provide a message or a command".
   # Pour relancer une session en mode one-shot, mettre le message
   # en 1er : ./darkmoon.sh "mon prompt" -s <session_id>
-  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" "$SERVICE" \
+  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" ${ENV_PREFIX[@]+"${ENV_PREFIX[@]}"} "$SERVICE" \
     bash -lc 'app="$1"; shift; exec "$app" "$@"' bash "$APP_BIN" "$@"
 else
   # Arguments positionnels = prompt one-shot. opencode exige la
@@ -122,7 +143,7 @@ else
   # by apply-settings.sh. opencode refuses it with "OpenCode's free tier can only
   # be used from within OpenCode", which reads as a cryptic failure. Detect that
   # model up front and say what to configure instead.
-  _dm_model="$("${DC[@]}" exec -T "$SERVICE" python3 -c 'import json,os
+  _dm_model="$("${DC[@]}" exec -T ${ENV_PREFIX[@]+"${ENV_PREFIX[@]}"} "$SERVICE" python3 -c 'import json,os
 p="/root/.config/opencode/opencode.json"
 if not os.path.exists(p): p=os.path.expanduser("~/.config/opencode/opencode.json")
 try:
@@ -151,6 +172,6 @@ except Exception:
   # dispatch and safety rules. An explicit --agent given by the user still wins.
   AGENT_ARGS=(--agent pentest)
   for a in "$@"; do case "$a" in --agent|--agent=*) AGENT_ARGS=();; esac; done
-  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" "$SERVICE" \
+  exec "${DC[@]}" exec "${TTY_FLAGS[@]}" ${ENV_PREFIX[@]+"${ENV_PREFIX[@]}"} "$SERVICE" \
     bash -lc 'app="$1"; shift; exec "$app" run "$@"' bash "$APP_BIN" "${AGENT_ARGS[@]}" "$@"
 fi

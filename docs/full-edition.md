@@ -20,23 +20,46 @@ Open `http://127.0.0.1:8787`. The first visit creates the owner account. After t
 
 Inside a rebuilt opencode image the same server is `darkmoon-full`.
 
-## What the first slice actually does
+`darkmoon.sh` sources `darkmoon-settings/full/provider.env` (mode 0600) when that file exists and passes only the allowlisted model variables into the toolbox container. The next `./darkmoon.sh` picks them up. Nothing rebuilds the image.
+
+## What this edition does
 
 | Commercial surface | Here |
 |---|---|
-| Web dashboard | Local UI over the existing JSON store |
+| Web dashboard | Local UI: overview, findings, zone map, attack paths, reports, replay, frameworks, people, scheduler |
 | REST `/api/v1` | Projects, campaigns, findings, reports, run queue, scheduler, retest, treatment, remediation, credentials, webhooks, metrics, SSE |
-| PDF and programme templates | PDF from the report text. HackerOne and Bugcrowd drafts. Evidence is not auto-pasted into them |
+| Live timeline | `GET /api/v1/campaigns/{id}/live` is SSE of agent and execution rows. Tool stdout is not included |
+| Map | Canvas zone rings, plus a WebXR button that asks `navigator.xr` for an immersive session. No CDN |
+| Fix first | `POST /api/v1/campaigns/{id}/fix-first` runs `attack_paths.simulate`. A simulation is not a retest and does not change findings |
+| Frameworks | Local assessment already produced by `framework_local` |
+| Replay | Read-only timeline from the live ledger and `agents_dispatched` |
+| PDF | Clear A4 text. `?password=` adds a standard security handler, revision 2 (40-bit RC4), not AES-256 |
+| Programme templates | HackerOne and Bugcrowd drafts. Evidence is not auto-pasted into them |
 | Maintenance windows | API launches are refused outside the policy unless an admin records an override |
 | Retest | A completed retest verifies an "applied" treatment action only when coverage was met |
-| Remediation | Review packets from remediation text already on the finding. Tokens are sealed. Nothing is pushed or merged |
+| Remediation | Review packets from remediation text already on the finding. `POST .../remediation/{id}/push` opens a **draft** pull request of that review only when `confirm` is true. Nothing is merged |
+| Sandbox | Operator `.darkmoon/repro.json` HTTP probes (path regex, no shell). Docker argv binds `127.0.0.1` and `--rm`. Docker is not started unless `run` is true |
 | Extra MCP tools | `dashboard_list_findings`, `record_evidence_annotations`, `dashboard_link_pr`, `remediation_run` |
-| Multi-seat and branding | Workspaces, roles, seat cap (max 100), report name and footer |
-| OIDC | Issuer settings and the authorize URL. The IdP still has to be one you run |
-| Attack-path ledger | You can append execution lines. A path is evidence-backed only if `api.edge_verifier` can say so |
+| Multi-seat and branding | Workspaces, roles, seat cap (max 100), report name and footer, member email |
+| OIDC | Authorize URL plus code exchange. State is single-use. The email must already be a member. Strangers are not created |
+| Execution ledger | Tool name, exit code, session. Command text is not stored. Written only when `DARKMOON_DATA_DIR` is set |
+| Privacy audit | Placeholder and category on rehydrate, and a withheld marker if the output filter fails. Values are not stored. On when `DARKMOON_EDITION=full` or `DARKMOON_PRIVACY_AUDIT=1` |
+| Attack paths | A path is evidence-backed only if `api.edge_verifier` can say so from server-recorded executions |
+| Webhooks | Registration, HMAC of the exact JSON body, and delivery. Evidence, request, response, and secret fields are stripped before the body is signed |
+| Metrics | Severity counts. Prometheus text at `/api/v1/metrics/prometheus` |
+| Provider | `PUT /api/v1/providers` writes allowlisted keys. API keys are stored in `provider.env`; the API response only says `set` |
+| Engagements | Local pentest-on-demand queue |
+| n8n | Source node in `integrations/n8n` (metrics, campaigns, retest). It is not a compiled or published package |
+| Grafana | `integrations/grafana/darkmoon-full.json` scrapes `darkmoon_findings` |
+| CI gate | `integrations/ci/darkmoon_gate.py` fails a job on severity counts. Workflow is `workflow_dispatch` only |
+| Doctor | `tools/darkmoon_doctor.py`. `--fix` only creates missing directories. It never deletes campaigns |
+| Air gap | `install-airgap.sh` refuses `DARKMOON_LICENSE_KEY` and `--pull`. `docker-compose.airgap.yml` sets `pull_policy: never` |
+| Cloud | `deploy/cloud-init.yaml` clones this fork. It does not install a license key. Do not use that clone path for an air-gapped host |
 
 `POST /api/v1/run` records the launch and prints the `./darkmoon.sh` line. It does not start the toolbox by itself.
 
-## Explicitly not in this slice
+Cookie-authenticated writes need `X-CSRF-Token`. Bearer tokens skip CSRF. Passwords are scrypt. Secrets are sealed with the stdlib HMAC-SHA256 stream cipher (`DARKMOON_SECRET_KEY` or a 0600 file). Roles: viewer < operator < admin < owner.
 
-3D/WebXR map, password-encrypted PDF, a real git push, sandbox rebuild of a fix, appliance doctor, Terraform for AWS/Azure/GCP/OVH, n8n node, Grafana app. Those stay on the backlog. The commercial anti-tamper watchdog is not reimplemented on purpose.
+## Explicitly not in this edition
+
+No Cryptolens license, no phone-home, no hardware dongle, no auto-merge, no shell in the sandbox, no invented evidence-backed attack paths. The commercial anti-tamper watchdog is not reimplemented on purpose. The PDF password is the old revision-2 handler, not AES-256.

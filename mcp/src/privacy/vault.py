@@ -908,7 +908,13 @@ class PrivacyVault:
             return None
         if entry.category in self.SECRET_CATEGORIES and not allow_secret:
             return None
-        return self._decrypt(entry.ciphertext)
+        value = self._decrypt(entry.ciphertext)
+        try:
+            from full.privacy_audit import note_rehydrate
+            note_rehydrate(self.session_id, entry.category.value, placeholder)
+        except Exception:
+            pass
+        return value
 
     def category_of(self, placeholder: str) -> Optional[Category]:
         entry = self._by_ph.get(placeholder)

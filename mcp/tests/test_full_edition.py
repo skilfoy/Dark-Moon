@@ -20,8 +20,23 @@ from full.pdftext import render_pdf  # noqa: E402
 from full.seal import open_seal, seal  # noqa: E402
 
 
+def _bind(root: str) -> None:
+    from pathlib import Path
+    from api import json_storage
+    path = Path(root)
+    os.environ["DARKMOON_DATA_DIR"] = str(path)
+    json_storage.DATA_DIR = path
+    json_storage.PROJECTS_FILE = path / "projects.json"
+    json_storage.TARGETS_FILE = path / "targets.json"
+    json_storage.CAMPAIGNS_DIR = path / "campaigns"
+    json_storage.INFRASTRUCTURE_DIR = path / "infrastructure"
+    json_storage.VULNERABILITIES_DIR = path / "vulnerabilities"
+    json_storage.REPORTS_DIR = path / "reports"
+
+
 class FullEditionTests(unittest.TestCase):
     def setUp(self):
+        _bind(_ROOT)
         for name in ("users.json", "sessions.json", "workspaces.json", "schedules.json",
                      "retests.json", "treatment.json", "credentials.json", "remediation.json",
                      "audit.json", "runs.json", "maintenance.json", "branding.json", "webhooks.json"):

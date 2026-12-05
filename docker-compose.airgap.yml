@@ -1,0 +1,10 @@
+# Use with: docker compose -f docker-compose.yml -f docker-compose.airgap.yml up -d
+# Images must already be loaded. Nothing is pulled. No license key is read.
+services:
+  darkmoon:
+    pull_policy: never
+  opencode:
+    pull_policy: never
+    environment:
+      - DARKMOON_EDITION=full
+      - DARKMOON_PRIVACY_AUDIT=1

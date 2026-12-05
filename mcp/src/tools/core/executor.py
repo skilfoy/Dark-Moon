@@ -133,6 +133,12 @@ class GenericExecutor:
         except Exception:
             tool_name = "unknown"
 
+        try:
+            from full.ledger_hook import record_execution
+            record_execution(tool_name, int(result.exit_code or 0), session_id or "")
+        except Exception:
+            pass
+
         return ToolOutput(
             tool_name=tool_name,
             raw_output=result.stdout,

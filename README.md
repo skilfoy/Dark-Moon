@@ -121,6 +121,17 @@ Then run your first assessment and watch it live (`--log` streams the session's 
 
 **Prerequisites:** Docker & Docker Compose, and an LLM API key (or a local model). GPU setup, environment variables and the full flags reference live in the [Full Documentation](docs/full.md).
 
+### Updating, resuming a session, rolling back
+
+```bash
+./darkmoon.sh -s <session_id>                 # resume a session (the id OpenCode prints as "Continue opencode -s ...")
+git pull && docker compose up -d              # update (not ./install.sh, which rebuilds from scratch)
+```
+
+Before an update, finish or close the campaigns still open and record the digest of the images in service: a rollback
+pins those digests in `docker-compose.yml`. Step-by-step commands, including how to find the session of a campaign and
+how to put `./workflows` back for the previous image: [Updating, resuming a session and rolling back](docs/full.md#ii12-updating-resuming-a-session-and-rolling-back).
+
 ---
 
 ## Feature grid
@@ -188,6 +199,12 @@ The open source engine is still the command line tool shown above.
 <table>
 <tr>
 <td colspan="2" valign="top">
+<img src="docs/pics/pro/home-campaign-map.png" alt="Darkmoon Pro home page on an OWASP Juice Shop lab campaign: tiles with 40 findings, 6 critical, 17 assets and 0 proven paths, the findings of the selected REST API asset, and a circular map with the campaign at the centre, one bubble per asset, a ring counting findings per severity and an outer band placing each finding at its minute of discovery" />
+<p align="center"><b>Pro: home page, one campaign on one map.</b> From the centre out: the campaign and its domains, one bubble per asset, the exact number of findings per severity, then the minute each finding was discovered. Select an asset and its findings open on the left. Shown here: OWASP Juice Shop in an isolated lab, 40 findings on 17 assets.</p>
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
 <img src="docs/pics/pro/campaign-map.png" alt="Darkmoon Pro campaign map of the anonymised OWASP Juice Shop campaign: Internet, Edge, Application and Data zones holding 43 assets (target host, open ports, technologies, API routes and endpoints, databases), edges labelled contains, stack, endpoint, runs and root, and per-asset finding counts with the Juice Shop Express application carrying 8 findings" />
 <p align="center"><b>Pro: campaign map.</b> Every asset the agents found, placed in its zone (Internet, Edge, Application, Data) and wired with labelled edges (<code>contains</code>, <code>stack</code>, <code>endpoint</code>, <code>runs</code>, <code>root</code>), with the finding count on each asset. Shown here: an anonymised real OWASP Juice Shop campaign, 43 assets and 57 findings.</p>
 </td>
@@ -205,7 +222,7 @@ The open source engine is still the command line tool shown above.
 <tr>
 <td width="50%" valign="top">
 <img src="docs/pics/pro/dashboard.png" alt="Darkmoon Pro dashboard: 3 projects, 3 targets, 14 campaigns and 371 vulnerabilities, vulnerabilities by severity with percentages, a security posture table with Cyber Score grade, latest assessment and first action per project (OWASP Juice Shop first), and the start of the Last campaigns table with per-severity counts, risk, date and comparison with the previous scan" />
-<p align="center"><b>Pro: live web dashboard with campaign history.</b> Projects, targets, campaigns and vulnerabilities at a glance, findings split by severity, a security posture table giving each project its Cyber Score grade, latest assessment and first treatment action, and every campaign with its counts and a comparison with the previous scan.</p>
+<p align="center"><b>Pro: Overview tab with campaign history.</b> Projects, targets, campaigns and vulnerabilities at a glance, findings split by severity, a security posture table giving each project its Cyber Score grade, latest assessment and first treatment action, and every campaign with its counts and a comparison with the previous scan.</p>
 </td>
 <td width="50%" valign="top">
 <img src="docs/pics/pro/project-sunburst.png" alt="Darkmoon Pro project sunburst of the OWASP Juice Shop project: latest campaign of 29 Sep with 31 findings across 37 assets, rings from Internet to the host, service, application and one segment per finding coloured by severity, assets with no finding in green, and a Findings per campaign chart tracking critical, high, medium and low counts across 11 campaigns from 26 Apr to 29 Sep" />
@@ -243,6 +260,35 @@ The open source engine is still the command line tool shown above.
 </td>
 </tr>
 </table>
+
+### 🛰️ Darkmoon Pro — now covering OT, energy, mobility & embedded
+
+The open-source Community edition gives you the autonomous AI pentester and its privacy-preserving engine. **Darkmoon Pro** adds a set of **13 specialist research agents** that extend the same engine into the hardest, highest-stakes corners of **operational technology and embedded systems** — the places where "just run a scanner" was never an option.
+
+#### Sectors the Pro specialists address
+
+| Domain | Pro specialists | What they reason about |
+|---|---|---|
+| ⚡ **EV charging & e-mobility** | `ev-charging`, `ocpp-csms`, `ocpi-roaming`, `iso15118-pnc`, `evse-device` | OCPP (station⇄CSMS), OCPI roaming, ISO 15118 Plug-and-Charge, the charger as an edge device |
+| 🏭 **Industrial / OT & energy** | `industrial-ics`, `scada-industrial-data` | ICS/OT protocols, SCADA & OPC UA industrial data |
+| 🏢 **Smart buildings** | `building-automation` | BACnet / building-management systems |
+| 🚗 **Automotive embedded** | `embedded-vehicle-systems` | CAN / UDS / DoIP vehicle interfaces |
+| ✈️ **Aerospace** | `aerospace-embedded` | aerospace embedded & ground-segment formats |
+| 📡 **Wireless & IoT** | `wireless-iot` | MQTT / AMQP brokers, BLE, Zigbee |
+| 🤖 **Robotics & autonomous systems** | `robotics-autonomous-systems` | ROS 2 / DDS middleware |
+| ☁️ **Cloud & software supply chain** | `azure-devops` | CI/CD pipelines & supply-chain exposure |
+
+Same engine, same **Privacy Gateway** (your real IPs, hosts and credentials never reach the model), same local-first design — now aimed at the protocol surfaces that run factories, grids, chargers, vehicles and buildings.
+
+#### Honest by design
+
+Darkmoon Pro is built and licensed for **authorised testing** of systems you own or are permitted to assess. Each specialist has been exercised against **laboratory and simulator targets** (e.g. CitrineOS, open-source ICS/IoT stacks); results are **system-reported for human review**, not independently certified. We make **no** claim of universal accuracy, "zero false positives", comprehensive coverage, or guaranteed non-destructive behaviour — and **effective network isolation is a deployment responsibility**. Per-specialist methodology, labs and limitations are published in the **Darkmoon research repositories**.
+
+→ **Read the research:** the [`darkmoon-*-research` repositories](https://github.com/orgs/ASCIT31/repositories?q=research)
+→ **See the sectors:** [dark-moon.org/industries](https://dark-moon.org/industries)
+→ **Request a scoped evaluation:** [dark-moon.org/contact](https://dark-moon.org/contact)
+
+*(The Toolbox image `ascit/darkmoon` is shared with the Community edition; the 13 specialist agents are Pro-only.)*
 
 ### 🔒 Pro: from finding to fix (automated remediation, paid)
 
@@ -463,6 +509,7 @@ DarkMoon's [Full Documentation](docs/full.md) covers everything you need to oper
 | **GPU & Driver Setup** | NVIDIA troubleshooting for Docker, WSL, and native Linux | [GPU Guide](docs/full.md#ii2--darkmoon--gpu-troubleshooting-guide-official) |
 | **Environment Variables** | LLM provider configuration, API keys, model selection | [Environment Config](docs/full.md#ii3-configuration-of-environment-variables) |
 | **Startup & Build** | install.sh behavior, docker compose build, stack management | [Build & Launch](docs/full.md#ii6-build-and-launch-darkmoon) |
+| **Update & Rollback** | Open campaigns before an update, resuming a session (`-s`), pinning the previous images | [Update & Rollback](docs/full.md#ii12-updating-resuming-a-session-and-rolling-back) |
 | **Scope & Flags** | TARGET syntax, bug bounty mode, FOCUS/EXCLUDE, credentials | [Scope Definition](docs/full.md#ii7c-launch-darkmoon-with-tui-console) |
 | **Assessment Workflow** | Step-by-step: discovery, fingerprinting, agents, reporting | [Assessment Engine](docs/full.md#ii7d-how-to-use-the-darkmoon-assessment-engine) |
 | **Real-Time Session Logs** | Monitor commands executed by the MCP server live | [Session Logs](docs/full.md#ii7e-step-1--start-an-assessment) |

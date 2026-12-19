@@ -363,47 +363,10 @@ def load_all_vulnerabilities() -> List[Dict[str, Any]]:
     return all_vulns
 
 
-def load_vulnerability(vuln_id: str) -> Optional[Dict[str, Any]]:
-    """Load a single vulnerability by ID (scans all files)."""
-    for v in load_all_vulnerabilities():
-        if v.get("id") == vuln_id:
-            return v
-    return None
-
-
 def save_vulnerabilities(campaign_id: str, vulns: List[Dict[str, Any]]) -> None:
     """Save vulnerabilities for a campaign."""
     path = vulnerabilities_path(campaign_id)
     _write_json(path, vulns)
-
-
-# ---------------------------------------------------------------------------
-# Vulnerability helpers
-# ---------------------------------------------------------------------------
-
-def _normalize_vulnerability_status(status: Any) -> str:
-    return str(status or "unconfirmed").strip().lower()
-
-
-def _is_open_vulnerability(vuln: Dict[str, Any]) -> bool:
-    status = _normalize_vulnerability_status(vuln.get("status"))
-    return status not in {"remediated", "resolved", "closed", "fixed"}
-
-
-def count_open_vulnerabilities_for_campaign(campaign_id: str) -> int:
-    """Open findings of one campaign (exec_core: quarantined / false-positive findings are counted nowhere)."""
-    from api.exec_core import stats as _core_stats
-    return len(_core_stats.open_findings(load_vulnerabilities(campaign_id)))
-
-
-def count_open_vulnerabilities_for_target(target_id: str) -> int:
-    """Distinct open weaknesses of the target's reference campaign (last complete, else latest), as in Pro.
-    It used to sum every campaign of the target, counting a weakness found by three campaigns three times."""
-    from api.exec_core import project as _core_project, stats as _core_stats
-    ref = _core_project.reference_campaign([c for c in load_campaigns() if c.get("target_id") == target_id])
-    if not ref:
-        return 0
-    return len(_core_stats.open_fingerprints(load_vulnerabilities(ref.get("id", "")), target_id))
 
 
 # ---------------------------------------------------------------------------
@@ -441,44 +404,73 @@ def load_report_content(report_path: str) -> Optional[str]:
     return None
 
 
-def list_reports() -> List[str]:
-    """List all report filenames."""
-    if REPORTS_DIR.exists():
-        return [f.name for f in store_files(REPORTS_DIR, "*.md")]
-    return []
-
 # ---------------------------------------------------------------------------
 # Lookup helpers
 # ---------------------------------------------------------------------------
 
+def host_key(value: Any) -> str:
+    """The identity of a site, for matching a new campaign to a stored target: lower case, without scheme, user info,
+    path, query, default port, trailing dot or a leading « www. » (« http://shop.example.com/ » and
+    « www.shop.example.com » are one site)."""
+    v = str(value or "").strip().lower()
+    if "://" in v:
+        scheme, v = v.split("://", 1)
+    else:
+        scheme = ""
+    v = re.split(r"[/?#]", v, maxsplit=1)[0].rsplit("@", 1)[-1]
+    if v.startswith("["):                                   # [IPv6]:port
+        return v[1:].split("]", 1)[0]
+    if v.count(":") == 1:
+        h, port = v.split(":", 1)
+        if port in ("", "80", "443") or (scheme == "http" and port == "80") or (scheme == "https" and port == "443"):
+            v = h
+    v = v.rstrip(".")
+    return v[4:] if v.startswith("www.") and v.count(".") >= 2 else v
+
+
+def ip_key(value: Any) -> str:
+    """The address when the value IS an IP address, else "". A model sometimes sends « unresolved », « N/A » or the
+    host itself as the IP: such text never matches another target (two unrelated sites both sending
+    « unresolved » must never share a target)."""
+    import ipaddress
+    v = str(value or "").strip().strip("[]")
+    try:
+        return str(ipaddress.ip_address(v))
+    except ValueError:
+        return ""
+
+
 def find_target_by_host_or_ip(host: Optional[str] = None, ip: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """
     Find a target by host or IP.
-    Host match is case-insensitive, with subdomain fallback:
+    Host match on the site identity (``host_key``), with subdomain fallback:
     - Exact match wins
     - Then: if queried host is a subdomain of a stored target host, return that target
       (e.g. wp.example.com -> example.com)
+    The IP matches only when both values are real IP addresses, and never joins two different host names.
     """
-    host_norm = (host or "").strip().lower()
-    # Strip scheme/path if accidentally included (e.g. https://example.com)
-    if "://" in host_norm:
-        host_norm = host_norm.split("://", 1)[1].split("/")[0]
-    ip_norm = (ip or "").strip()
+    host_norm = host_key(host)
+    if ip_key(host_norm):          # the host is an address: compare it as one
+        host_norm = ip_key(host_norm)
+    ip_norm = ip_key(ip)
 
     subdomain_match = None
 
     for t in load_targets():
-        t_host = str(t.get("host", "")).strip().lower()
-        t_ip = str(t.get("ip", "")).strip()
+        t_host = host_key(t.get("host"))
+        if ip_key(t_host):
+            t_host = ip_key(t_host)
+        t_ip = ip_key(t.get("ip"))
 
         # Exact match — highest priority
         if host_norm and t_host == host_norm:
             return t
-        if ip_norm and t_ip == ip_norm:
+        # same address: one target only when one side has no host name (shared hosting / CDN: one IP, many sites)
+        if ip_norm and t_ip == ip_norm and (not host_norm or ip_key(host_norm) or not t_host or ip_key(t_host)):
             return t
 
         # Subdomain match — queried host ends with .{stored_host}
-        if host_norm and t_host and host_norm.endswith("." + t_host):
+        if host_norm and t_host and not ip_key(t_host) and host_norm.endswith("." + t_host):
             if subdomain_match is None:
                 subdomain_match = t
 

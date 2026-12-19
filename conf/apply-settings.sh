@@ -543,6 +543,11 @@ cat > "$OPENCODE_CONFIG_FILE" <<EOF
     "drupal": {
       "model": "$FINAL_MODEL",
       "mode": "subagent"
+    },
+
+    "remediation": {
+      "model": "$FINAL_MODEL",
+      "mode": "subagent"
     }
   }
 }

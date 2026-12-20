@@ -37,6 +37,9 @@ FEATURES = {
     "ci_gate": "Fail a pipeline on severity counts from the metrics JSON",
     "grafana": "Prometheus dashboard of severity gauges",
     "n8n": "Source node for metrics, campaigns, and retest. Not a published package",
+    "health": "Public /healthz and an admin health report. No paths and no secrets",
+    "backup": "Tar backups with a sha256 manifest. Restore keeps the previous data directory",
+    "posture": "Community Cyber Score and severity bands. Not a compliance audit",
 }
 
 NOTICE = (
@@ -50,7 +53,7 @@ def manifest() -> dict:
     return {
         "product": "Dark Moon Full",
         "edition": "full",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "upstream": "Darkmoon Community",
         "upstream_license": "AGPL-3.0-only",
         "official_pro": False,

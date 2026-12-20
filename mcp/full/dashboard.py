@@ -139,11 +139,19 @@ async function openApp() {
   const rows = (camps.campaigns || []).map(c => `<tr><td><button class="ghost" data-id="${c.id}">${c.id||""}</button></td><td>${c.status||""}</td><td>${c.overall_risk||""}</td></tr>`).join("");
   $("campaigns").innerHTML = `<table><tr><th>Id</th><th>Status</th><th>Risk</th></tr>${rows || "<tr><td colspan=3>No campaigns yet.</td></tr>"}</table>`;
   $("campaigns").querySelectorAll("button").forEach(b => b.onclick = () => { current = b.dataset.id; show("findings"); });
+  if ((camps.campaigns || [])[0]) current = camps.campaigns[0].id;
   const metrics = await api("/api/v1/metrics");
-  $("posture").textContent = (metrics.series || []).map(s => `${s.campaign_id}: C${s.critical} H${s.high}`).join(" · ") || "No posture data yet.";
+  let grade = "";
+  if (current) {
+    try {
+      const posture = await api("/api/v1/campaigns/" + current + "/posture");
+      const score = posture.cyber_score || {};
+      if (score.score != null) grade = ` · Cyber Score ${score.score}${score.grade ? " (" + score.grade + ")" : ""}`;
+    } catch (e) { grade = ""; }
+  }
+  $("posture").textContent = ((metrics.series || []).map(s => `${s.campaign_id}: C${s.critical} H${s.high}`).join(" · ") || "No posture data yet.") + grade;
   const sch = await api("/api/v1/scheduler");
   $("schedules").innerHTML = (sch.schedules || []).map(s => `<p>${s.name} · ${s.target} · ${s.run_at}</p>`).join("");
-  if ((camps.campaigns || [])[0]) current = camps.campaigns[0].id;
   show("overview");
 }
 async function loadFindings() {

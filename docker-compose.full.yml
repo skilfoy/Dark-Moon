@@ -1,0 +1,39 @@
+# Command center only. Loopback, no new privileges, read-only code, writable data volume.
+# Does not pull a Darkmoon image and does not read a license key.
+#   docker compose -f docker-compose.full.yml up -d
+services:
+  command-center:
+    image: python:3.12-slim
+    restart: unless-stopped
+    init: true
+    read_only: true
+    working_dir: /opt/darkmoon/mcp
+    command: ["python", "-m", "full"]
+    environment:
+      DARKMOON_DATA_DIR: /var/lib/darkmoon
+      DARKMOON_EDITION: full
+      DARKMOON_PRIVACY_AUDIT: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./:/opt/darkmoon:ro
+      - darkmoon-data:/var/lib/darkmoon
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:8787:8787"
+    pids_limit: 256
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/healthz', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  darkmoon-data:

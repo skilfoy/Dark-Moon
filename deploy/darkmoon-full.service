@@ -1,0 +1,28 @@
+[Unit]
+Description=Dark Moon Full command center
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=darkmoon
+Group=darkmoon
+WorkingDirectory=/opt/darkmoon/mcp
+Environment=DARKMOON_DATA_DIR=/var/lib/darkmoon
+Environment=DARKMOON_EDITION=full
+Environment=DARKMOON_PRIVACY_AUDIT=1
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m full
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/darkmoon
+CapabilityBoundingSet=
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

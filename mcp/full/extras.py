@@ -238,3 +238,43 @@ def privacy_recent(user: Dict[str, Any]) -> Dict[str, Any]:
     service.require(user, "admin")
     from full.privacy_audit import recent
     return {"events": recent()}
+
+
+def posture(user: Dict[str, Any], campaign_id: str) -> Dict[str, Any]:
+    """Cyber Score from the community executive core. Not a certification, and not a proof verdict."""
+    camp = service.get_campaign(user, campaign_id)
+    error = None
+    score = None
+    try:
+        from api.exec_score import campaign_score
+        score = campaign_score(campaign_id)
+    except Exception as exc:
+        error = exc.__class__.__name__
+    findings = store.load_vulnerabilities(campaign_id) or []
+    bands: Dict[str, int] = {}
+    try:
+        from api.severity_norm import normalize
+        for vuln in findings:
+            if isinstance(vuln, dict):
+                band, _note = normalize(vuln.get("severity"), vuln.get("cvss_score") or vuln.get("cvss"))
+                bands[band] = bands.get(band, 0) + 1
+    except Exception:
+        bands = {}
+    return {
+        "campaign_id": campaign_id,
+        "status": camp.get("status"),
+        "cyber_score": _public_score(score),
+        "severity_bands": bands,
+        "score_error": error,
+        "note": "The grade is the community Cyber Score. It is not a compliance audit. This endpoint does not mark a path proven.",
+    }
+
+
+def _public_score(score: Any) -> Optional[Dict[str, Any]]:
+    if not isinstance(score, dict):
+        return None
+    keep = {}
+    for key in ("score", "grade", "score_status", "band"):
+        if key in score and not isinstance(score[key], (dict, list)):
+            keep[key] = score[key]
+    return keep or None

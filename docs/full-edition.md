@@ -52,9 +52,13 @@ Inside a rebuilt opencode image the same server is `darkmoon-full`.
 | n8n | Source node in `integrations/n8n` (metrics, campaigns, retest). It is not a compiled or published package |
 | Grafana | `integrations/grafana/darkmoon-full.json` scrapes `darkmoon_findings` |
 | CI gate | `integrations/ci/darkmoon_gate.py` fails a job on severity counts. Workflow is `workflow_dispatch` only |
-| Doctor | `tools/darkmoon_doctor.py`. `--fix` only creates missing directories. It never deletes campaigns |
+| Doctor | `tools/darkmoon_doctor.py`. `--fix` creates the data layout and a 0600 secret file if needed. It never deletes campaigns |
+| Node ops | `tools/darkmoon_ops.py` backup, restore (`--confirm` only; the previous directory is kept), and `update` (fast-forward only, backup first, reset the code if health fails) |
+| Health | `GET /healthz` and `GET /readyz` return ok or 503 and nothing else. `GET /api/v1/system/health` is the admin report |
+| Posture | `GET /api/v1/campaigns/{id}/posture` returns the community Cyber Score grade and severity bands. It does not mark a path proven |
 | Air gap | `install-airgap.sh` refuses `DARKMOON_LICENSE_KEY` and `--pull`. `docker-compose.airgap.yml` sets `pull_policy: never` |
-| Cloud | `deploy/cloud-init.yaml` clones this fork. It does not install a license key. Do not use that clone path for an air-gapped host |
+| Cloud | `deploy/cloud-init.yaml` clones this fork, creates `/var/lib/darkmoon` mode 0700, and enables `darkmoon-full.service`. It does not install a license key. Do not use that clone path for an air-gapped host |
+| Compose | `docker-compose.full.yml` binds the command center to `127.0.0.1:8787`, drops capabilities, sets a memory cap, and health-checks `/healthz`. Put [deploy/Caddyfile](../deploy/Caddyfile) in front of it |
 
 `POST /api/v1/run` records the launch and prints the `./darkmoon.sh` line. It does not start the toolbox by itself.
 

@@ -1,39 +1,17 @@
 #!/usr/bin/env python3
-"""Check a full-edition node. --fix only creates missing directories. It never deletes campaigns."""
+"""Check a full-edition node. --fix creates missing directories and a secret file. It never deletes campaigns."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mcp"))
 
-def checks(data_dir: Path) -> list:
-    rows = []
-    rows.append({"check": "data_dir", "ok": data_dir.exists() and os.access(data_dir, os.W_OK), "detail": str(data_dir)})
-    full = data_dir / "full"
-    rows.append({"check": "control_plane", "ok": full.exists(), "detail": str(full)})
-    rows.append({"check": "docker", "ok": shutil.which("docker") is not None, "detail": "optional"})
-    try:
-        usage = shutil.disk_usage(data_dir if data_dir.exists() else Path("."))
-        free_gb = usage.free / (1024 ** 3)
-        rows.append({"check": "disk", "ok": free_gb >= 1, "detail": f"{free_gb:.1f} GiB free"})
-    except OSError as exc:
-        rows.append({"check": "disk", "ok": False, "detail": str(exc)})
-    rows.append({"check": "license_server", "ok": True, "detail": "not used"})
-    return rows
-
-
-def fix(data_dir: Path) -> list:
-    made = []
-    for path in (data_dir, data_dir / "campaigns", data_dir / "full", data_dir / "full" / "live"):
-        if not path.exists():
-            path.mkdir(parents=True, exist_ok=True)
-            made.append(str(path))
-    return made
+from full.nodeops import ensure_layout, ensure_secret, health  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -43,13 +21,16 @@ def main(argv=None) -> int:
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     data = Path(args.data_dir)
-    created = fix(data) if args.fix else []
-    rows = checks(data)
-    report = {"ok": all(row["ok"] or row["check"] == "docker" for row in rows), "checks": rows, "created": created}
+    created: list = []
+    if args.fix:
+        created = ensure_layout(data)
+        ensure_secret(data)
+    report = health(data)
+    report["created"] = created
     if args.json:
         print(json.dumps(report, indent=2))
     else:
-        for row in rows:
+        for row in report["checks"]:
             mark = "ok" if row["ok"] else "FAIL"
             print(f"{mark:4} {row['check']:16} {row['detail']}")
         if created:

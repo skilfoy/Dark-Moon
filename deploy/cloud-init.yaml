@@ -1,12 +1,50 @@
 #cloud-config
-# Same config for AWS, Azure, GCP and OVH user-data.
-# Installs Docker and this fork. Does not call a license portal.
+# Same user-data for AWS, Azure, GCP and OVH.
+# Clones this fork and starts the command center. No license portal.
 package_update: true
 packages:
-  - docker.io
-  - docker-compose-v2
   - git
+  - python3
+users:
+  - name: darkmoon
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/darkmoon
+write_files:
+  - path: /etc/systemd/system/darkmoon-full.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Dark Moon Full command center
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=darkmoon
+      Group=darkmoon
+      WorkingDirectory=/opt/darkmoon/mcp
+      Environment=DARKMOON_DATA_DIR=/var/lib/darkmoon
+      Environment=DARKMOON_EDITION=full
+      Environment=DARKMOON_PRIVACY_AUDIT=1
+      Environment=PYTHONUNBUFFERED=1
+      Environment=PYTHONDONTWRITEBYTECODE=1
+      ExecStart=/usr/bin/python3 -m full
+      Restart=on-failure
+      RestartSec=3
+      NoNewPrivileges=true
+      ProtectSystem=strict
+      ProtectHome=true
+      PrivateTmp=true
+      ReadWritePaths=/var/lib/darkmoon
+      CapabilityBoundingSet=
+      MemoryMax=512M
+
+      [Install]
+      WantedBy=multi-user.target
 runcmd:
-  - git clone https://github.com/skilfoy/Dark-Moon.git /opt/darkmoon
-  - cd /opt/darkmoon && ./install-airgap.sh || true
-  - printf 'DARKMOON_EDITION=full\n' >> /opt/darkmoon/.env
+  - [install, -d, -o, darkmoon, -g, darkmoon, -m, "0700", /var/lib/darkmoon]
+  - [git, clone, --depth, "1", https://github.com/skilfoy/Dark-Moon.git, /opt/darkmoon]
+  - [chown, -R, darkmoon:darkmoon, /opt/darkmoon]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, darkmoon-full.service]

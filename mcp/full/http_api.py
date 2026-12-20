@@ -109,6 +109,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:")
         self.send_header("Cache-Control", "no-store")
         for key, value in headers.items():
             self.send_header(key, value)
@@ -124,6 +127,11 @@ def route(method: str, path: str, query: Dict[str, list], body: Json, user: Opti
     parts = _parts(path)
     if method == "GET" and path == "/":
         return 200, PAGE, {"Content-Type": "text/html; charset=utf-8"}
+    if method == "GET" and path in ("/healthz", "/readyz"):
+        from full.nodeops import health
+        report = health()
+        public = {"ok": report["ok"], "edition": "full", "license_required": False}
+        return (200 if report["ok"] else 503), public, {}
     if method == "GET" and path == "/api/v1/system/info":
         return 200, service.system_info(), {}
     if method == "GET" and path == "/api/v1/openapi.json":
@@ -157,6 +165,10 @@ def route(method: str, path: str, query: Dict[str, list], body: Json, user: Opti
 
 def _api(method: str, parts: Tuple[str, ...], query: Dict[str, list], body: Json, user: Optional[Json]) -> Tuple[int, Any, Dict[str, str]]:
     head = parts[0]
+    if head == "system" and method == "GET" and parts == ("system", "health"):
+        service.require(user, "admin")
+        from full.nodeops import health
+        return 200, health(), {}
     if head == "projects" and method == "GET":
         return 200, {"projects": service.list_projects(user)}, {}
     if head == "campaigns" and method == "GET" and len(parts) == 1:
@@ -244,6 +256,8 @@ def _campaign(method: str, campaign_id: str, rest: Tuple[str, ...], query: Dict[
         return 200, {"nodes": json_storage.load_infrastructure(campaign_id)}, {}
     if method == "GET" and rest == ("paths",):
         return 200, service.paths_for(user, campaign_id), {}
+    if method == "GET" and rest == ("posture",):
+        return 200, extras.posture(user, campaign_id), {}
     if method == "GET" and rest == ("report.md",):
         return 200, service.report_markdown(user, campaign_id), {"Content-Type": "text/markdown; charset=utf-8"}
     if method == "GET" and rest == ("report.html",):
@@ -297,6 +311,8 @@ def openapi() -> Json:
         "info": {"title": "Dark Moon Full", "version": "0.1.0"},
         "paths": {
             "/api/v1/system/info": {"get": {"summary": "Edition and feature manifest"}},
+            "/healthz": {"get": {"summary": "Public liveness. No paths, no secrets."}},
+            "/api/v1/system/health": {"get": {"summary": "Admin node checks."}},
             "/api/v1/campaigns": {"get": {"summary": "Campaign list, safe fields"}},
             "/api/v1/metrics": {"get": {"summary": "Severity counts. No evidence."}},
             "/api/v1/run": {"post": {"summary": "Queue a launch. Does not start tooling."}},

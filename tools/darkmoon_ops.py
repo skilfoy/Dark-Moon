@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -11,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mcp"))
 
-from full.nodeops import backup, data_dir, health, restore, update_plan  # noqa: E402
+from full.nodeops import backup, data_dir, drill_latest, health, restore, update_plan  # noqa: E402
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -52,7 +53,7 @@ def cmd_update(repo: Path, root: Path, ref: str) -> int:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("health", "backup", "restore", "update"))
+    parser.add_argument("command", choices=("health", "backup", "restore", "update", "drill"))
     parser.add_argument("--data-dir", default=os.environ.get("DARKMOON_DATA_DIR", "darkmoon-settings"))
     parser.add_argument("--archive")
     parser.add_argument("--confirm", action="store_true")
@@ -67,6 +68,10 @@ def main(argv=None) -> int:
     if args.command == "backup":
         print(backup(root)["archive"])
         return 0
+    if args.command == "drill":
+        result = drill_latest(root)
+        print(json.dumps(result))
+        return 0 if result.get("ok") else 1
     if args.command == "restore":
         if not args.archive:
             print("restore needs --archive", file=sys.stderr)

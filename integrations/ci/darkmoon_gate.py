@@ -25,6 +25,15 @@ def over(series, fail_on: str) -> list:
     return hits
 
 
+def drops(data, max_drop: int) -> list:
+    hits = []
+    for row in data.get("drops") or []:
+        delta = int(row.get("delta") or 0)
+        if delta <= -abs(max_drop):
+            hits.append(f"{row.get('campaign_id')}: score {delta}")
+    return hits
+
+
 def from_api(base: str, token: str) -> dict:
     req = urllib.request.Request(base.rstrip("/") + "/api/v1/metrics", headers={"Authorization": "Bearer " + token})
     with urllib.request.urlopen(req, timeout=20) as res:
@@ -34,6 +43,7 @@ def from_api(base: str, token: str) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fail-on", default="high", choices=sorted(_RANK))
+    parser.add_argument("--max-drop", type=int, help="also fail when a Cyber Score falls by at least this many points")
     parser.add_argument("--file", help="metrics JSON with a series array")
     parser.add_argument("--base")
     parser.add_argument("--token")
@@ -46,6 +56,8 @@ def main(argv=None) -> int:
         print("pass --file or --base and --token", file=sys.stderr)
         return 2
     hits = over(data.get("series") or [], args.fail_on)
+    if args.max_drop:
+        hits.extend(drops(data, args.max_drop))
     if hits:
         print("gate failed:")
         print("\n".join(hits))

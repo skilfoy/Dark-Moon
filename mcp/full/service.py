@@ -481,12 +481,17 @@ def queue_run(user: Dict[str, Any], target: str, prompt: str, override_reason: s
     target = (target or "").strip()
     if not target:
         raise ValueError("target is required")
+    from full.advance import enqueue, scope_allows
+    if not scope_allows(target):
+        audit("run.refused", user["username"], {"target": target, "reason": "scope"})
+        raise PermissionError("target is outside the launch scope")
     open_now = window_open()
     if not open_now and not override_reason.strip():
         audit("run.refused", user["username"], {"target": target})
         raise PermissionError("outside the maintenance window")
     if override_reason.strip():
         audit("run.override", user["username"], {"reason": override_reason.strip()[:240]})
+    run_key = secrets.token_hex(4)
     row = {
         "id": _id("run"),
         "target": target[:200],
@@ -496,12 +501,14 @@ def queue_run(user: Dict[str, Any], target: str, prompt: str, override_reason: s
         "workspace_id": user["workspace_id"],
         "at": _now(),
         "override": bool(override_reason.strip()),
-        "cli": f'./darkmoon.sh "TARGET: {target}"',
+        "run_key": run_key,
+        "cli": f'DARKMOON_CAMPAIGN_FRAG={run_key} ./darkmoon.sh "TARGET: {target}"',
     }
     rows = _load("runs.json", [])
     rows.append(row)
     _save("runs.json", rows)
-    audit("run.queue", user["username"], {"id": row["id"], "target": row["target"]})
+    enqueue(row)
+    audit("run.queue", user["username"], {"id": row["id"], "target": row["target"], "run_key": run_key})
     return row
 
 
@@ -569,7 +576,12 @@ def scheduler_tick(user: Dict[str, Any], now: Optional[datetime] = None) -> Dict
                 row["enabled"] = False
         row["last_tick"] = now.isoformat()
     _save("schedules.json", rows)
-    return {"acted": acted}
+    try:
+        from full.advance import score_drift
+        drift = score_drift(user)
+    except Exception:
+        drift = []
+    return {"acted": acted, "score_drops": drift}
 
 
 def start_retest(user: Dict[str, Any], campaign_id: str, reason: str = "") -> Dict[str, Any]:
@@ -607,6 +619,11 @@ def complete_retest(user: Dict[str, Any], retest_id: str, coverage_met: bool, no
     verified = 0
     if coverage_met:
         verified = _verify_applied(row["campaign_id"])
+    try:
+        from full.advance import note_retest
+        note_retest(row["campaign_id"], bool(coverage_met))
+    except Exception:
+        pass
     audit("retest.complete", user["username"], {"id": retest_id, "coverage_met": bool(coverage_met), "verified": verified})
     row["verified_actions"] = verified
     return row

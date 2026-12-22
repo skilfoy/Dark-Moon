@@ -169,6 +169,12 @@ def _api(method: str, parts: Tuple[str, ...], query: Dict[str, list], body: Json
         service.require(user, "admin")
         from full.nodeops import health
         return 200, health(), {}
+    if head == "scope" and method == "GET":
+        from full.advance import get_scope
+        return 200, get_scope(user), {}
+    if head == "scope" and method == "PUT":
+        from full.advance import set_scope
+        return 200, set_scope(user, body.get("targets") or [], bool(body.get("enforce", True))), {}
     if head == "projects" and method == "GET":
         return 200, {"projects": service.list_projects(user)}, {}
     if head == "campaigns" and method == "GET" and len(parts) == 1:
@@ -261,7 +267,8 @@ def _campaign(method: str, campaign_id: str, rest: Tuple[str, ...], query: Dict[
     if method == "GET" and rest == ("report.md",):
         return 200, service.report_markdown(user, campaign_id), {"Content-Type": "text/markdown; charset=utf-8"}
     if method == "GET" and rest == ("report.html",):
-        md = service.report_markdown(user, campaign_id)
+        from full.advance import mask_report
+        md = mask_report(service.report_markdown(user, campaign_id))
         page = "<!doctype html><meta charset=utf-8><title>Report</title><pre>" + _escape(md) + "</pre>"
         return 200, page, {"Content-Type": "text/html; charset=utf-8"}
     if method == "GET" and rest == ("report.pdf",):
@@ -280,6 +287,35 @@ def _campaign(method: str, campaign_id: str, rest: Tuple[str, ...], query: Dict[
         return 200, extras.replay(user, campaign_id), {}
     if method == "GET" and rest == ("live",):
         return 200, extras.live_text(user, campaign_id), {"Content-Type": "text/event-stream; charset=utf-8"}
+    if method == "GET" and rest == ("live-findings",):
+        from full.advance import live_findings
+        return 200, live_findings(user, campaign_id), {"Content-Type": "text/event-stream; charset=utf-8"}
+    if method == "POST" and rest == ("fix-review",):
+        from full.advance import loopback_probe, review_fix
+        from full.sandbox import validate_repro
+        probe = None
+        if body.get("run"):
+            probe = loopback_probe(validate_repro(body.get("repro") or {}))
+        result = review_fix(
+            user,
+            campaign_id,
+            str(body.get("finding_id") or ""),
+            diff=str(body.get("diff") or ""),
+            probe=probe,
+            confirm=body.get("confirm") is True,
+        )
+        if result.get("disposition") == "ready_for_review" and body.get("packet_id") and body.get("credential_ref"):
+            opened = forge.open_review_pr(user, str(body["packet_id"]), str(body["credential_ref"]), True)
+            result["pushed"] = opened["pushed"]
+            result["merged"] = False
+            result["pr_url"] = opened["pr_url"]
+        return 200, result, {}
+    if method == "GET" and rest == ("models",):
+        from full.advance import model_summary
+        return 200, model_summary(user, campaign_id), {}
+    if method == "POST" and rest == ("models",):
+        from full.advance import record_model
+        return 201, record_model(user, campaign_id, str(body.get("finding_id") or ""), str(body.get("model") or "")), {}
     if method == "POST" and rest == ("sandbox",):
         service.require(user, "operator")
         return 200, sandbox.run_repro(body.get("repo") or "", body.get("repro") or "", run=bool(body.get("run"))), {}

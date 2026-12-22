@@ -56,6 +56,14 @@ Inside a rebuilt opencode image the same server is `darkmoon-full`.
 | Node ops | `tools/darkmoon_ops.py` backup, restore (`--confirm` only; the previous directory is kept), and `update` (fast-forward only, backup first, reset the code if health fails) |
 | Health | `GET /healthz` and `GET /readyz` return ok or 503 and nothing else. `GET /api/v1/system/health` is the admin report |
 | Posture | `GET /api/v1/campaigns/{id}/posture` returns the community Cyber Score grade and severity bands. It does not mark a path proven |
+| Scope | `PUT /api/v1/scope` sets the hosts an operator may launch. An empty policy does not change older launches. The maintenance window and the operator role are still required |
+| Run binding | A queued launch carries `DARKMOON_CAMPAIGN_FRAG`, the same 8-hex key the Community engine uses so one run cannot write into another campaign |
+| Score drift | Each scheduler tick stores the Cyber Score. A drop is sent to webhooks as campaign id, previous score, and delta. No evidence |
+| Fix gate | `POST .../fix-review` checks that an operator diff is a short unified diff with safe relative paths. It does not apply that diff to a repository and it does not rebuild a container. Only when `run` is true does it repeat the recorded HTTP probe on `127.0.0.1`, and it does not follow redirects. A draft pull request is possible only after that probe is closed and `confirm` is true. Nothing is merged |
+| Live findings | `GET .../live-findings` streams finding id, severity, and status. The HTML report page redacts evidence-shaped sections |
+| Models | `POST .../models` records a model name against a finding. No prompt and no evidence. A completed retest sets `retest_coverage_met` for that campaign |
+| Signed backup | `tools/darkmoon_ops.py backup` writes a `.sig` HMAC. `restore` refuses a missing or wrong signature. `drill` extracts the latest backup to a temp directory and deletes it |
+| Supervisor | `tools/darkmoon_supervisor.py restart control` or `toolbox` prints the command. `--apply` runs it. It never starts `./darkmoon.sh` |
 | Air gap | `install-airgap.sh` refuses `DARKMOON_LICENSE_KEY` and `--pull`. `docker-compose.airgap.yml` sets `pull_policy: never` |
 | Cloud | `deploy/cloud-init.yaml` clones this fork, creates `/var/lib/darkmoon` mode 0700, and enables `darkmoon-full.service`. It does not install a license key. Do not use that clone path for an air-gapped host |
 | Compose | `docker-compose.full.yml` binds the command center to `127.0.0.1:8787`, drops capabilities, sets a memory cap, and health-checks `/healthz`. Put [deploy/Caddyfile](../deploy/Caddyfile) in front of it |

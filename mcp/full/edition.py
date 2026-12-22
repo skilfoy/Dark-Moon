@@ -40,6 +40,12 @@ FEATURES = {
     "health": "Public /healthz and an admin health report. No paths and no secrets",
     "backup": "Tar backups with a sha256 manifest. Restore keeps the previous data directory",
     "posture": "Community Cyber Score and severity bands. Not a compliance audit",
+    "scope": "Launch allowlist of hosts, checked with the maintenance window and the operator role",
+    "run_binding": "Each API launch gets a run key so toolbox writes stay in that run",
+    "score_drift": "Cyber Score history. A drop is alerted as metadata only",
+    "fix_gate": "A review stays a proposal until the recorded loopback probe is closed. Draft only, never merged",
+    "model_record": "Which model was recorded against a finding, and whether the campaign retest met coverage",
+    "signed_backup": "Backups are HMAC-SHA256 signed with the node key. A drill checks them without replacing data",
 }
 
 NOTICE = (
@@ -53,7 +59,7 @@ def manifest() -> dict:
     return {
         "product": "Dark Moon Full",
         "edition": "full",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "upstream": "Darkmoon Community",
         "upstream_license": "AGPL-3.0-only",
         "official_pro": False,

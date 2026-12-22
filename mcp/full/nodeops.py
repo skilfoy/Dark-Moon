@@ -7,9 +7,11 @@ Never calls a license server. Never follows symlinks into a backup.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 import shutil
 import tarfile
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -149,7 +151,44 @@ def backup(root: Path, dest: Optional[Path] = None) -> Dict[str, Any]:
     manifest = archive.with_suffix(archive.suffix + ".sha256")
     manifest.write_text(digest.hexdigest() + "  " + archive.name + "\n", encoding="utf-8")
     os.chmod(manifest, 0o600)
-    return {"archive": str(archive), "sha256": digest.hexdigest(), "bytes": archive.stat().st_size}
+    signature = _sign(archive, root)
+    return {"archive": str(archive), "sha256": digest.hexdigest(), "signature": signature, "bytes": archive.stat().st_size}
+
+
+def _signing_key(root: Path) -> bytes:
+    raw = os.environ.get("DARKMOON_SECRET_KEY", "").strip()
+    if not raw:
+        path = root / "full" / "secret.key"
+        if not path.is_file():
+            raise ValueError("no signing key")
+        raw = path.read_text(encoding="utf-8").strip()
+    return hashlib.sha256(raw.encode("utf-8")).digest()
+
+
+def _mac(archive: Path, root: Path) -> str:
+    mac = hmac.new(_signing_key(root), b"", hashlib.sha256)
+    with archive.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            mac.update(chunk)
+    return mac.hexdigest()
+
+
+def _sign(archive: Path, root: Path) -> str:
+    digest = _mac(archive, root)
+    path = Path(str(archive) + ".sig")
+    path.write_text(digest + "\n", encoding="utf-8")
+    os.chmod(path, 0o600)
+    return digest
+
+
+def verify_signature(archive: Path, root: Path) -> None:
+    path = Path(str(archive) + ".sig")
+    if not path.is_file():
+        raise ValueError("backup is not signed")
+    expected = path.read_text(encoding="utf-8").strip()
+    actual = _mac(archive, root)
+    if not hmac.compare_digest(expected, actual):
+        raise ValueError("backup signature does not match")
 
 
 def _safe_member(member: tarfile.TarInfo) -> bool:
@@ -169,6 +208,7 @@ def restore(archive: Path, root: Path, confirm: bool = False) -> Dict[str, Any]:
         raise ValueError("restore requires confirm=true")
     if not archive.is_file():
         raise ValueError("backup not found")
+    verify_signature(archive, root)
     stamp = _stamp()
     staging = root.parent / f".{root.name}.restore-{stamp}"
     previous = root.parent / f"{root.name}.previous-{stamp}"
@@ -190,6 +230,33 @@ def restore(archive: Path, root: Path, confirm: bool = False) -> Dict[str, Any]:
             shutil.rmtree(staging, ignore_errors=True)
     os.chmod(root, 0o700)
     return {"restored": str(root), "previous": str(previous) if previous.exists() else None}
+
+
+def drill(archive: Path, root: Path) -> Dict[str, Any]:
+    """Check a signed backup under the temp dir. Does not replace the live data directory."""
+    verify_signature(archive, root)
+    staging = Path(tempfile.mkdtemp(prefix="dm-drill-"))
+    try:
+        with tarfile.open(archive, "r:gz") as tar:
+            members = tar.getmembers()
+            if not members or any(not _safe_member(member) for member in members):
+                raise ValueError("backup contains an unsafe path")
+            tar.extractall(staging, members=members)
+        payload = staging / "data"
+        if not payload.is_dir():
+            raise ValueError("backup has no data directory")
+        files = sum(1 for path in payload.rglob("*") if path.is_file())
+        return {"ok": True, "archive": archive.name, "files": files, "replaced": False}
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def drill_latest(root: Path) -> Dict[str, Any]:
+    folder = root / "full" / "backups"
+    archives = sorted(folder.glob("darkmoon-backup-*.tar.gz")) if folder.is_dir() else []
+    if not archives:
+        return {"ok": False, "reason": "no backup", "replaced": False}
+    return drill(archives[-1], root)
 
 
 def update_plan(dirty: bool, behind: int, diverged: bool) -> Dict[str, Any]:

@@ -1,0 +1,14 @@
+[Unit]
+Description=Dark Moon Full backup drill
+After=darkmoon-full.service
+
+[Service]
+Type=oneshot
+User=darkmoon
+Group=darkmoon
+Environment=DARKMOON_DATA_DIR=/var/lib/darkmoon
+Environment=TMPDIR=/tmp
+ExecStart=/usr/bin/python3 /opt/darkmoon/tools/darkmoon_ops.py drill --data-dir /var/lib/darkmoon
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/tmp

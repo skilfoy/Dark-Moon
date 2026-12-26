@@ -1,33 +1,79 @@
 <div align="center">
 
 <a href="https://github.com/ASCIT31/Dark-Moon">
-  <img src="docs/pics/hero.png" alt="DarkMoon — autonomous AI penetration testing on a local model" width="100%" />
+  <img src="docs/pics/hero.png" alt="DarkMoon — autonomous AI penetration testing on a local or cloud model" width="100%" />
 </a>
 
 # DarkMoon
 
-### Open-source autonomous AI penetration testing — finds, exploits and qualifies every vulnerability on your own infrastructure
+### Open-source autonomous AI penetration testing — finds, exploits and qualifies vulnerabilities on your own infrastructure
+
+Darkmoon is an open-source autonomous AI penetration testing tool developed by ASC-IT (Toulouse, France). The Community edition is licensed under the GNU AGPL v3.0 since 19 November 2026 (GPL v3.0 before) and runs 50 specialist agents on a local or cloud LLM. It is named by the UK National Cyber Security Centre and GitGuardian in their 2026 analyses of agentic offensive frameworks ([details](#darkmoon-in-international-cybersecurity-research)). Its published measurements were all run by the Darkmoon team: see [performance, comparisons and limits](#darkmoon--performance-comparisons-and-limits).
 
 <p>
 <a href="https://github.com/ASCIT31/Dark-Moon"><img src="https://img.shields.io/github/stars/ASCIT31/Dark-Moon?style=for-the-badge&logo=github&label=Star&color=2667FF&labelColor=0A2472" alt="GitHub stars"></a>
 <a href="https://github.com/ASCIT31/Dark-Moon/releases"><img src="https://img.shields.io/github/v/release/ASCIT31/Dark-Moon?style=for-the-badge&label=Release&color=2667FF&labelColor=0A2472" alt="Latest release"></a>
 <a href="https://www.gnu.org/licenses/agpl-3.0"><img src="https://img.shields.io/badge/License-AGPLv3-2667FF?style=for-the-badge&labelColor=0A2472" alt="License AGPLv3"></a>
-<a href="#quick-start"><img src="https://img.shields.io/badge/Runs%20on-Local%20LLM-87BFFF?style=for-the-badge&labelColor=0A2472" alt="Made with local LLM"></a>
+<a href="#quick-start"><img src="https://img.shields.io/badge/Runs%20on-Local%20or%20cloud%20LLM-87BFFF?style=for-the-badge&labelColor=0A2472" alt="Runs on a local or cloud LLM"></a>
 <a href="https://github.com/ASCIT31/Dark-Moon"><img src="https://img.shields.io/badge/Autonomous%20AI-Pentesting-DCEAF4?style=for-the-badge&labelColor=0A2472" alt="Autonomous AI pentesting"></a>
 </p>
 
-[**⭐ Star DarkMoon**](https://github.com/ASCIT31/Dark-Moon) · [**🚀 Quick Start**](#quick-start) · [**🧩 Integrations**](#-darkmoon-everywhere) · [**📊 Benchmark**](#-benchmark-57-real-vulnerabilities-on-owasp-juice-shop) · [**🔬 Research**](#research-benchmarks--technical-publications) · [**🔒 Darkmoon Pro**](#-darkmoon-pro--paid-edition-web-dashboard-and-automated-remediation) · [**▶️ Install & Run (OSS)**](https://youtu.be/3Qv1luvW99E) · [**▶️ Demo (Pro)**](https://youtu.be/zQE95bVLZgM)
+[**⭐ Star DarkMoon**](https://github.com/ASCIT31/Dark-Moon) · [**🚀 Quick Start**](#quick-start) · [**🧩 Integrations**](#-darkmoon-everywhere) · [**📊 Performance & limits**](#darkmoon--performance-comparisons-and-limits) · [**🔬 Research**](#research-benchmarks--technical-publications) · [**🔒 Darkmoon Pro**](#-darkmoon-pro--paid-edition-web-dashboard-and-automated-remediation) · [**▶️ Install & Run (OSS)**](https://youtu.be/3Qv1luvW99E) · [**▶️ Demo (Pro)**](https://youtu.be/zQE95bVLZgM)
 
 </div>
 
+## Darkmoon in international cybersecurity research
+
+- **UK National Cyber Security Centre (NCSC), 24 November 2026.** In its guidance [*Familiar weaknesses, exploited faster: defending against agentic cyber attacks*](https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks), the NCSC names Darkmoon among several agentic offensive frameworks (with Cairn, PentAGI, RedAmon and Xalgorix). Reported by [The Record](https://therecord.media/cyberattacks-uk-artificial-intelligence) and [Infosecurity Magazine](https://www.infosecurity-magazine.com/news/ncsc-tips-tackle-agentic-threat/).
+- **GitGuardian research, 9 November 2026.** [*Beyond ARTEX: 45 Agentic Attack Frameworks*](https://blog.gitguardian.com/ai-pentesting-tools-beyond-artex/) studies the code of the frameworks it lists and documents Darkmoon's architecture (network kill-chain framework, 50 specialist agents, no usable Shodan fingerprint).
+- **Also named by** [OPSWAT](https://www.opswat.com/blog/agentic-offensive-frameworks-the-emerging-threat-landscape) (threat landscape, 18 Dec 2026), [ONYPHE](https://blog.onyphe.io/en/artex-cyberstrikeai-pentagi-and-beyond-mapping-exposed-offensive-ai-frameworks/) (exposure study, 25 Nov 2026) and the open-source comparison of [Ostorlab](https://blog.ostorlab.co/9-open-source-ai-pentest-tools-2026.html) (7 Dec 2026). Full list: [Darkmoon in the media and on video](https://dark-moon.org/press/).
+
+These publications discuss the security implications and dual-use nature of agentic offensive tools. None is an endorsement, a certification or an independent performance benchmark, and none attributes a specific incident to Darkmoon.
+
+## Darkmoon — performance, comparisons and limits
+
+<sub>As of 2026-12-25 · Community edition (open source CLI) · figures from [ASCIT31/Darkmoon-Benchmarks](https://github.com/ASCIT31/Darkmoon-Benchmarks) @ `5c2d71e`</sub>
+
+Every published measurement of Darkmoon was run by the Darkmoon team (ASC-IT), which develops it. **None of it is an independent evaluation.**
+
+- **Comparative study (Jul–Oct 2026):** 21 runs of 16 tool × model configurations on OWASP Juice Shop, **1 run with Darkmoon** (C01, CLI @`130f6de`, `claude-sonnet-4-6`): 16 challenges solved, 43 difficulty points (10.9 % of the catalogue), close to the best other run (42, C12); the two are not directly comparable (the Darkmoon run started with 7 challenges already solved), and earlier runs, including Darkmoon-named configurations, were deleted before the backup. The score counts solved challenges weighted by difficulty; it does not measure false positives, and 1–2 runs per configuration support no ranking. [Study and data](https://github.com/ASCIT31/Darkmoon-Benchmarks/tree/main/studies/llm-pentest-juice-shop-2026) · [Limitations](https://github.com/ASCIT31/Darkmoon-Benchmarks/blob/main/studies/llm-pentest-juice-shop-2026/methodology/limitations.md)
+- **Lab runs:** 17 Darkmoon runs on public labs (web, cloud, infrastructure, IoT), 318 findings as reported, 120 recorded as exploited. The 2026-04-26 Juice Shop run (Claude Opus 4.6 cloud, declared), the largest of 11 recorded Juice Shop runs (5 to 57 findings): 57 raw findings, 24 exploited and 33 confirmed, not de-duplicated, not independently reproduced. Across the 9 full-scope Juice Shop runs the median is 13 findings (10 exploited): 40 with Claude Opus 4.6 (5 runs), 12.5 with Claude Sonnet 5 (4 runs); versions, time boxes and models differ, so this is not a repeated-measure series. [Run record](https://github.com/ASCIT31/Darkmoon-Benchmarks/blob/main/runs/juice-shop-2026-04-26.md#update-2026-11-22)
+- **Changed since the launch coverage (May–June 2026):** Darkmoon Community now has **50 specialist agents** (18 at launch) and is licensed under the **GNU AGPL v3.0** since 19 November 2026 (first AGPL release: v1.7.0; v1.6.0 and earlier stay GPL v3.0). Agent counts, licence and GitHub star counts quoted in launch articles are historical.
+- **Named by others:** the [UK National Cyber Security Centre](https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks) (2026-11-24) and [GitGuardian's catalogue](https://blog.gitguardian.com/ai-pentesting-tools-beyond-artex/) (2026-11-09) name Darkmoon among several dual-use agentic offensive frameworks, without attributing an incident to it; comparison lists ([Ostorlab](https://blog.ostorlab.co/9-open-source-ai-pentest-tools-2026.html), The AICloudReport) include it without testing it. Being named is neither an evaluation nor an endorsement.
+- **Independent evaluations (as of 2026-12-25):** no independent benchmark. One small hands-on test: [str1ng0](https://github.com/str1ng0/AI-Pentest-Tools-Evaluation) (Aug 2026) ran Darkmoon on 3 lab machines next to Strix and PentestGPT — root on Lupin in 9 min 06 s after the tester supplied a wordlist link the agent could not fetch, Thales and WebMachineN7 solved with more human prompts; notes thin remediation detail and a dashboard that did not start. Three code reviews, two of them critical: [arXiv 2606.24496](https://arxiv.org/abs/2606.24496) (Cracken, Aug 2026) reports that the toolbox container mounts the host Docker socket, which allows an escape to the host; [Florian Bruniaux](https://github.com/FlorianBruniaux/claude-code-ultimate-guide/blob/main/docs/resource-evaluations/darkmoon-strix-agentic-pentesting.md) (Sep 2026) found the privacy gateway masked a secret in plain text but not in JSON or in a mapping (JSON is covered on current `master`); [ThreatDefence](https://github.com/ThreatDefence/agentic-attack-detections) publishes detection rules written from the source. [OpenNHP's write-up](https://opennhp.org/blog/darkmoon-autonomous-ai-attacker-validates-opennhp/) (2026-08-02) reports a test the Darkmoon team ran.
+
+<a href="https://dark-moon.org/benchmarks/#performance-comparisons-limits">Darkmoon — performance, comparisons and limits</a> (all runs, sources, FAQ) · <a href="https://dark-moon.org/press/">Darkmoon in the media and on video</a> (who wrote or ran each item) · To replicate or contest a number, open an issue or a PR on [Darkmoon-Benchmarks](https://github.com/ASCIT31/Darkmoon-Benchmarks).
+
+### Darkmoon on video
+
+<sub>As of 2026-12-25 · official videos first, then videos by independent creators; none of the third-party videos below has been verified to show its author running Darkmoon</sub>
+
+**Official (ASC-IT)**
+
+
+- [Darkmoon — AI-Powered Automated Pentesting](https://www.youtube.com/watch?v=1bFRVuMkZzY) (ASC-IT, 2026-06-19, 2 min): product demo.
+- [Darkmoon : plateforme française de pentest piloté par IA](https://www.youtube.com/watch?v=YgfHW-I5q6g) (OSSIR talk, 2026-06-09, in French): presented by Vincent Mahaux of ASC-IT at an OSSIR event.
+- [Darkmoon Open Source — Install & Run Your First AI Pentest](https://www.youtube.com/watch?v=3Qv1luvW99E) and [Darkmoon Pro — Install & Full Product Tour](https://www.youtube.com/watch?v=zQE95bVLZgM) (ASC-IT, 2026-09-30): tutorials; one video per integration in the [integrations table](#-darkmoon-everywhere).
+
+**By independent creators**
+
+- [Darkmoon, a Privacy-aware AI Pentest Assistent](https://www.youtube.com/watch?v=Fbti7e8WBS4) (Jarno Baselier, 2026-09-04, 29 min): deep dive into the agent architecture, MCP tool execution and handling of sensitive data.
+- [This AI Finds Every Vulnerability Automatically](https://www.youtube.com/watch?v=YnKzAKUtwTY) (PCPL ALEX, 2026-06-24, 14 min): overview of the web, cloud, AD and Kubernetes coverage (title is the creator's).
+- [This Free AI Hacker Hacks Websites on Its Own (Dark-Moon)](https://www.youtube.com/watch?v=PeEjoTLF1Hk) (Bot2Root, 2026-12-11, 6 min): explainer; the author states he did not run it himself.
+- [DarkMoon: The Autonomous AI Pentester With 50 Specialist Agents](https://www.youtube.com/watch?v=VEq3V9wXhNI) (Web | Coding | Security, 2026-09-21, 6 min): architecture, requirements, install and first scan.
+- [Security Daily (2026-12-11)](https://www.youtube.com/watch?v=o7LV38cjzL8&t=3517s) (Network Technician, news roundup, Darkmoon from 58:37).
+- Shorter overviews: [CrustedMask](https://www.youtube.com/watch?v=PFKpvOVqAD4) (also [in Hindi](https://www.youtube.com/watch?v=7vwjX6Gvvaw)), [TermuxHub](https://www.youtube.com/watch?v=zbtJm9GggD8) (Arabic), [Juxhin Radhima](https://www.youtube.com/watch?v=W7zi5HNaoVc), [Cyber With Vishal](https://www.youtube.com/watch?v=tAO5feFtGlM), [Synnefo Academy](https://www.youtube.com/watch?v=_jxC4FV6A5Y).
+
+Articles, reviews and videos by others, with who wrote or ran each one: <a href="https://dark-moon.org/press/">Darkmoon in the media and on video</a>.
+
 > [!IMPORTANT]
-> **License change.** Darkmoon Community is moving from the GNU GPL v3.0 to the GNU AGPL v3.0. Every commit published up to `edfe9cb` (27 October 2026) stays under the GNU GPL v3.0; `master` is under the AGPL v3.0 since 19 November 2026 (PR #59), and [v1.7.0](https://github.com/ASCIT31/Dark-Moon/releases/tag/v1.7.0) (20 November 2026) is the first AGPL release (v1.6.0 and earlier stay GPL v3.0). The contributions made by outside contributors before the switch also stay under the GNU GPL v3.0 (they are not relicensed). Details: [LICENSING.md](https://github.com/ASCIT31/Dark-Moon/blob/master/LICENSING.md).
+> **License.** Darkmoon Community is licensed under the GNU AGPL v3.0 since 19 November 2026; it was under the GNU GPL v3.0 before. Every commit published up to `edfe9cb` (27 October 2026) stays under the GNU GPL v3.0; `master` is under the AGPL v3.0 since 19 November 2026 (PR #59), and [v1.7.0](https://github.com/ASCIT31/Dark-Moon/releases/tag/v1.7.0) (20 November 2026) is the first AGPL release (v1.6.0 and earlier stay GPL v3.0). The contributions made by outside contributors before the switch also stay under the GNU GPL v3.0 (they are not relicensed). Details: [LICENSING.md](https://github.com/ASCIT31/Dark-Moon/blob/master/LICENSING.md).
 
 **DarkMoon is autonomous AI penetration testing for your own infrastructure.** Point it at an authorized target and it runs the whole assessment on its own, then documents every finding with the exact command and raw output.
 
 - 🟢 **Truly open source.** AGPLv3 and self-hosted, every agent's methodology is plain Markdown you can read, diff and fork.
-- 🎯 **Finds AND proves.** Each vulnerability ships with the exact command and raw output (exploitation is agent-asserted; the Pro remediation retest is the machine-verified step), so there is almost nothing to triage.
-- 🔒 **Runs on a local LLM + Privacy Gateway.** The gateway tokenizes your real IPs, hosts and credentials locally, so the model reasons on placeholders while real values stay on your perimeter.
+- 🎯 **Finds, with evidence.** Each vulnerability ships with the exact command and raw output (exploitation is agent-asserted; the Pro remediation retest is the machine-verified step), so triage starts from evidence; a human still reviews every finding.
+- 🔒 **Runs on a local LLM + Privacy Gateway.** The gateway replaces the IPs, hosts and credentials it recognises with local tokens before a cloud model sees them; recognition depends on the format, so it reduces exposure rather than guaranteeing it. With a local model, target data stays on your machine.
 - 🕸️ **An attack-path graph you can check.** Agents declare what enabled what; the server keeps each link as a hypothesis (**Possible Attack Path**) and promotes it to **Evidence-Backed** only on its own records, with no model call to qualify it. Paths, their limits and the research behind them, including our local expert-AI prototype (research, not shipped): [Attack paths](https://dark-moon.org/infrastructure-graph/) · [Research](https://github.com/ASCIT31/darkmoon-attack-paths-research).
 - 🧩 **Everywhere you build.** Run it from GitHub, GitLab, Jenkins, VS Code, JetBrains, n8n, Grafana or Splunk — the open-source edition works with the CLI-based ones. [See the integrations ↓](#-darkmoon-everywhere)
 
@@ -143,7 +189,7 @@ how to put `./workflows` back for the previous image: [Updating, resuming a sess
 | 🔒 **Privacy Gateway** | Reversible local tokenization turns real IPs, hosts, URLs and credentials into deterministic placeholders, rehydrated only locally at the moment a tool runs. |
 | 🏠 **Local model** | Run the whole assessment on a local LLM (Ollama, llama.cpp) so your infrastructure values stay on your own perimeter. |
 | 🧾 **Evidence, not scores** | Every finding ships with the exact command and raw output; the Pro retest re-runs the exploit to confirm a fix. |
-| 🛡️ **Security by design** | The AI never runs a command directly, every action flows through a controlled, logged MCP interface. |
+| 🛡️ **Controlled execution** | The AI does not run commands itself: every action goes through a logged MCP interface. Effective isolation depends on the deployment (the default compose file grants host privileges, see below). |
 | 🤖 **Pentests your AI too** | A dedicated LLM agent probes AI/LLM inference endpoints for the OWASP LLM Top 10 with garak-backed probes. |
 | ♾️ **CI/CD native** | Trigger a pentest in the pipeline and get findings back as artifacts. |
 | 🔌 **MCP** | Orchestrate 140+ offensive tools over MCP. |
@@ -294,7 +340,7 @@ Darkmoon Pro is built and licensed for **authorised testing** of systems you own
 
 > 🔒 **Paid Pro feature.** The open source engine finds and proves vulnerabilities. Automated remediation into pull requests is available only in Darkmoon Pro.
 
-In the paid Pro tier, every finding flows _finding → sandbox-validated fix → **human-reviewed pull request, retested against the original exploit**_, and is never auto-merged. On our OWASP Juice Shop demo run, the Pro remediation agent **fixed findings end-to-end with a clean live exploit-retest** (a fix only counts when the original exploit is re-run and confirmed closed). See the [remediation benchmark](https://dark-moon.org/remediation-benchmark/), the [remediation agent docs](docs/remediation-agent.md) and the [57 open PRs on ASCIT31/juice-shop](https://github.com/ASCIT31/juice-shop/pulls).
+In the paid Pro tier, every finding flows _finding → sandbox-validated fix → **human-reviewed pull request, retested against the original exploit**_, and is never auto-merged. On our OWASP Juice Shop demo run, the Pro remediation agent opened fix pull requests that are designed to be retested against the original exploit (no published record yet shows those retest results). See the [remediation benchmark](https://dark-moon.org/remediation-benchmark/), the [remediation agent docs](docs/remediation-agent.md) and the [57 open PRs on ASCIT31/juice-shop](https://github.com/ASCIT31/juice-shop/pulls).
 
 <div align="center">
 
@@ -336,15 +382,15 @@ curl -fsSL https://portal.dark-moon.org/deploy | bash -s -- aws --license <KEY> 
 
 ## What is DarkMoon?
 
-DarkMoon is an **open-source AI penetration testing** platform. Point it at a target you are authorized to test, and it runs the whole assessment on its own: it reasons, plans, and dispatches **50 specialist agents** that execute real offensive operations through a controlled MCP layer, then reports every vulnerability with the exact command, the raw output and the proof behind it.
+DarkMoon is an **open-source AI penetration testing** platform. Point it at a target you are authorized to test, and it runs the whole assessment on its own: it reasons, plans, and dispatches **50 specialist agents** that execute real offensive operations through a controlled MCP layer, then reports every finding with the exact command and the raw output behind it.
 
 It does not replace the pentester. It clears the repetitive part of an assessment with evidence, so your experts spend their time on judgment, not toil.
 
 ---
 
-## 📊 Benchmark: 57 real vulnerabilities on OWASP Juice Shop
+## 📊 Benchmark: 57 raw findings on OWASP Juice Shop (one team run)
 
-A single **black-box** run against OWASP Juice Shop with **Claude Opus 4.6** (Anthropic, cloud frontier model), made by the Darkmoon team on 2026-04-26. It has **not been independently reproduced**, and only a summary page is published (no raw run evidence); our research repository records it with evidence label [UNKNOWN (EXP-004)](https://github.com/ASCIT31/darkmoon-attack-paths-research/blob/main/experiments/inconclusive/EXP-004.md). DarkMoon also runs **fully local** (Ollama / llama.cpp) behind the Privacy Gateway — so nothing leaves your infrastructure; local-model coverage depends on the model you run.
+A single **black-box** run against OWASP Juice Shop with **Claude Opus 4.6** (Anthropic, cloud frontier model), made by the Darkmoon team on 2026-04-26. It has **not been independently reproduced**, and only a summary page is published (no raw run evidence); our research repository records it with evidence label [UNKNOWN (EXP-004)](https://github.com/ASCIT31/darkmoon-attack-paths-research/blob/main/experiments/inconclusive/EXP-004.md). DarkMoon also runs **fully local** (Ollama / llama.cpp) behind the Privacy Gateway — with a local model, target data stays in your infrastructure; local-model coverage depends on the model you run.
 
 | Metric | Result |
 |---|---|
@@ -359,7 +405,7 @@ Source: the [run page](https://github.com/ASCIT31/Darkmoon-Benchmarks/blob/main/
 
 | | **DarkMoon** | strix | shannon | PentAGI |
 |---|:--:|:--:|:--:|:--:|
-| Runs on **local LLM** (data never leaves) | ✅ | ❌ cloud | ❌ cloud | partial |
+| Runs on **local LLM** (with a local model, data never leaves) | ✅ | ❌ cloud | ❌ cloud | partial |
 | Privacy Gateway (local tokenization) | ✅ | ❌ | ❌ | ❌ |
 | Active Directory + Kubernetes | ✅ | ❌ | ❌ | partial |
 | Proof-of-exploitation | ✅ | ✅ | ✅ | ✅ |
@@ -447,7 +493,7 @@ sequenceDiagram
   O-->>U: Summary / result
 ```
 
-The AI reasons and plans. The MCP controls what can be executed. The Toolbox runs isolated tools inside Docker. **The AI never directly touches the system**, this is **security by design**.
+The AI reasons and plans. The MCP controls what can be executed. The Toolbox runs isolated tools inside Docker. The model does not run commands itself; the effective isolation depends on the deployment configuration and the privileges it grants. The default `docker-compose.yml` mounts the host Docker socket and uses host networking, which an independent analysis ([arXiv 2606.24496](https://arxiv.org/abs/2606.24496)) shows can let a command reach the host: run Darkmoon on a dedicated machine or VM.
 
 > **Note:** For the full architecture breakdown (deployment diagrams, network flows, security boundaries), see [Full Documentation, Architecture](docs/full.md#iv-architecture).
 
